@@ -1,0 +1,243 @@
+{
+  "entities": {
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Pengaturan toko RieByYou termasuk banner video hero, info toko, dan alamat pengambilan Jebres.",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "tagline": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "whatsappNumber": { "type": "string", "minLength": 6, "maxLength": 25 },
+        "heroVideoUrl": { "type": "string", "maxLength": 500 },
+        "heroVideoTitle": { "type": "string", "maxLength": 120 },
+        "promoBannerText": { "type": "string", "maxLength": 200 },
+        "pickupAddress": { "type": "string", "maxLength": 300 },
+        "pickupHours": { "type": "string", "maxLength": 120 },
+        "gosendNotes": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeName", "tagline", "location", "whatsappNumber", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Produk hiasan bunga hijab RieByYou (siap beli maupun custom order).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Hiasan Hijab Wisuda",
+            "Hiasan Hijab Lamaran",
+            "Hiasan Hijab Akad dan Pernikahan",
+            "Hiasan Hijab Bridesmaid",
+            "Hiasan Hijab Photoshoot",
+            "Hiasan Hijab Acara Formal",
+            "Pesanan Custom"
+          ]
+        },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1200 },
+        "priceType": { "type": "string", "enum": ["fixed", "starting_from", "quote_only"] },
+        "price": { "type": "number" },
+        "colors": { "type": "array" },
+        "sizes": { "type": "array" },
+        "stock": { "type": "number" },
+        "isAvailable": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "isBestSeller": { "type": "boolean" },
+        "isNew": { "type": "boolean" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "artworkKey": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "category",
+        "description",
+        "priceType",
+        "price",
+        "colors",
+        "sizes",
+        "stock",
+        "isAvailable",
+        "isFeatured",
+        "isBestSeller",
+        "isNew",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Data profil pelanggan terisolasi (PII) untuk checkout dan pelacakan pesanan.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "whatsapp": { "type": "string", "maxLength": 25 },
+        "address": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Pesanan produk siap beli atau varian katalog dengan metode Ambil Sendiri di Jebres atau GoSend manual.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "customerWhatsapp": { "type": "string", "minLength": 6, "maxLength": 25 },
+        "deliveryMethod": { "type": "string", "enum": ["pickup_jebres", "gosend_manual"] },
+        "shippingAddress": { "type": "string", "maxLength": 400 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "items": { "type": "array" },
+        "productSubtotal": { "type": "number" },
+        "shippingCost": { "type": "number" },
+        "shippingConfirmed": { "type": "boolean" },
+        "totalAmount": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Pesanan Masuk",
+            "Menunggu Konfirmasi Admin",
+            "Menunggu Persetujuan Harga",
+            "Menunggu Pembayaran",
+            "Sedang Diproses",
+            "Pemeriksaan Produk",
+            "Siap Diambil atau Dikirim",
+            "Selesai",
+            "Dibatalkan"
+          ]
+        },
+        "pickupSchedule": { "type": "string", "maxLength": 120 },
+        "adminNote": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderNumber",
+        "customerUid",
+        "customerName",
+        "customerWhatsapp",
+        "deliveryMethod",
+        "items",
+        "productSubtotal",
+        "shippingCost",
+        "shippingConfirmed",
+        "totalAmount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomOrder": {
+      "title": "CustomOrder",
+      "description": "Permintaan hiasan bunga hijab custom yang memerlukan peninjauan harga manual admin dan persetujuan pelanggan.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "customerWhatsapp": { "type": "string", "minLength": 6, "maxLength": 25 },
+        "eventType": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "eventDate": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "hijabOutfitColor": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "flowerColor": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "flowerType": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "arrangementSize": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "modelStyle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "foliageAccents": { "type": "string", "maxLength": 160 },
+        "attachmentType": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "budgetRange": { "type": "string", "maxLength": 80 },
+        "additionalNotes": { "type": "string", "maxLength": 800 },
+        "referenceImages": { "type": "array" },
+        "deliveryMethod": { "type": "string", "enum": ["pickup_jebres", "gosend_manual"] },
+        "shippingAddress": { "type": "string", "maxLength": 400 },
+        "quotedPrice": { "type": "number" },
+        "shippingCost": { "type": "number" },
+        "priceQuoteNote": { "type": "string", "maxLength": 500 },
+        "customerApprovedQuote": { "type": "boolean" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Pesanan Masuk",
+            "Menunggu Konfirmasi Admin",
+            "Menunggu Persetujuan Harga",
+            "Menunggu Pembayaran",
+            "Sedang Diproses",
+            "Pemeriksaan Produk",
+            "Siap Diambil atau Dikirim",
+            "Selesai",
+            "Dibatalkan"
+          ]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderNumber",
+        "customerUid",
+        "customerName",
+        "customerWhatsapp",
+        "eventType",
+        "eventDate",
+        "hijabOutfitColor",
+        "flowerColor",
+        "flowerType",
+        "arrangementSize",
+        "modelStyle",
+        "attachmentType",
+        "referenceImages",
+        "deliveryMethod",
+        "quotedPrice",
+        "shippingCost",
+        "customerApprovedQuote",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Daftar UID admin terpercaya untuk kontrol akses panel admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 }
+      },
+      "required": ["uid", "email"]
+    }
+  },
+  "firestore": {
+    "/storeSettings/{settingId}": {
+      "schema": { "$ref": "StoreSettings" },
+      "description": "Konfigurasi utama toko RieByYou (dokumen main)."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "Product" },
+      "description": "Katalog produk hiasan bunga hijab RieByYou."
+    },
+    "/customers/{userId}": {
+      "schema": { "$ref": "Customer" },
+      "description": "Profil dan informasi kontak pelanggan (terisolasi per pengguna dan admin)."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "Order" },
+      "description": "Pesanan reguler pelanggan."
+    },
+    "/customOrders/{customOrderId}": {
+      "schema": { "$ref": "CustomOrder" },
+      "description": "Pesanan custom pelanggan dengan penawaran harga manual admin."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "AdminUser" },
+      "description": "Dokumen penanda akun admin."
+    }
+  }
+}

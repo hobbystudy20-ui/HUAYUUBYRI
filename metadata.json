@@ -1,0 +1,6 @@
+{
+  "name": "RieByYou — Toko Hiasan Bunga Hijab",
+  "description": "Toko online aksesori hiasan bunga tiga dimensi untuk hijab, menerima pesanan siap beli dan pesanan khusus (custom) di Jebres, Surakarta.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

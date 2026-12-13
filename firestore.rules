@@ -1,0 +1,325 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === Global Primitives ===
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'hobbystudy20@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidOrderStatus(status) {
+      return status in [
+        'Pesanan Masuk',
+        'Menunggu Konfirmasi Admin',
+        'Menunggu Persetujuan Harga',
+        'Menunggu Pembayaran',
+        'Sedang Diproses',
+        'Pemeriksaan Produk',
+        'Siap Diambil atau Dikirim',
+        'Selesai',
+        'Dibatalkan'
+      ];
+    }
+
+    function isValidCategory(category) {
+      return category in [
+        'Hiasan Hijab Wisuda',
+        'Hiasan Hijab Lamaran',
+        'Hiasan Hijab Akad dan Pernikahan',
+        'Hiasan Hijab Bridesmaid',
+        'Hiasan Hijab Photoshoot',
+        'Hiasan Hijab Acara Formal',
+        'Pesanan Custom'
+      ];
+    }
+
+    function isValidDeliveryMethod(method) {
+      return method in ['pickup_jebres', 'gosend_manual'];
+    }
+
+    // === Validation Blueprints ===
+
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll([
+          'storeName', 'tagline', 'location', 'whatsappNumber', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'storeName', 'tagline', 'location', 'whatsappNumber',
+          'heroVideoUrl', 'heroVideoTitle', 'promoBannerText',
+          'pickupAddress', 'pickupHours', 'gosendNotes', 'updatedAt'
+        ]) &&
+        data.storeName is string && data.storeName.size() >= 2 && data.storeName.size() <= 60 &&
+        data.tagline is string && data.tagline.size() >= 2 && data.tagline.size() <= 140 &&
+        data.location is string && data.location.size() >= 2 && data.location.size() <= 120 &&
+        data.whatsappNumber is string && data.whatsappNumber.size() >= 6 && data.whatsappNumber.size() <= 25 &&
+        (!('heroVideoUrl' in data) || (data.heroVideoUrl is string && data.heroVideoUrl.size() <= 500)) &&
+        (!('heroVideoTitle' in data) || (data.heroVideoTitle is string && data.heroVideoTitle.size() <= 120)) &&
+        (!('promoBannerText' in data) || (data.promoBannerText is string && data.promoBannerText.size() <= 200)) &&
+        (!('pickupAddress' in data) || (data.pickupAddress is string && data.pickupAddress.size() <= 300)) &&
+        (!('pickupHours' in data) || (data.pickupHours is string && data.pickupHours.size() <= 120)) &&
+        (!('gosendNotes' in data) || (data.gosendNotes is string && data.gosendNotes.size() <= 300)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'name', 'category', 'description', 'priceType', 'price',
+          'colors', 'sizes', 'stock', 'isAvailable',
+          'isFeatured', 'isBestSeller', 'isNew', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'category', 'description', 'priceType', 'price',
+          'colors', 'sizes', 'stock', 'isAvailable',
+          'isFeatured', 'isBestSeller', 'isNew',
+          'imageUrl', 'artworkKey', 'createdAt', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        isValidCategory(data.category) &&
+        data.description is string && data.description.size() >= 5 && data.description.size() <= 1200 &&
+        data.priceType in ['fixed', 'starting_from', 'quote_only'] &&
+        data.price is number && data.price >= 0 && data.price <= 100000000 &&
+        data.colors is list && data.colors.size() <= 12 &&
+        (data.colors.size() == 0 || (data.colors[0] is string && data.colors[0].size() <= 40)) &&
+        data.sizes is list && data.sizes.size() <= 8 &&
+        (data.sizes.size() == 0 || (data.sizes[0] is string && data.sizes[0].size() <= 40)) &&
+        data.stock is number && data.stock >= 0 && data.stock <= 100000 &&
+        data.isAvailable is bool &&
+        data.isFeatured is bool &&
+        data.isBestSeller is bool &&
+        data.isNew is bool &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
+        (!('artworkKey' in data) || (data.artworkKey is string && data.artworkKey.size() <= 60)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'name', 'email', 'whatsapp', 'address', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        (!('whatsapp' in data) || (data.whatsapp is string && data.whatsapp.size() <= 25)) &&
+        (!('address' in data) || (data.address is string && data.address.size() <= 400)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderNumber', 'customerUid', 'customerName', 'customerWhatsapp',
+          'deliveryMethod', 'items', 'productSubtotal', 'shippingCost',
+          'shippingConfirmed', 'totalAmount', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderNumber', 'customerUid', 'customerName', 'customerWhatsapp',
+          'deliveryMethod', 'shippingAddress', 'notes', 'items',
+          'productSubtotal', 'shippingCost', 'shippingConfirmed',
+          'totalAmount', 'status', 'pickupSchedule', 'adminNote',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 32 &&
+        data.orderNumber.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isValidId(data.customerUid) &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+        data.customerWhatsapp is string && data.customerWhatsapp.size() >= 6 && data.customerWhatsapp.size() <= 25 &&
+        isValidDeliveryMethod(data.deliveryMethod) &&
+        (!('shippingAddress' in data) || (data.shippingAddress is string && data.shippingAddress.size() <= 400)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 600)) &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 20 &&
+        data.items[0] is map &&
+        data.productSubtotal is number && data.productSubtotal >= 0 && data.productSubtotal <= 1000000000 &&
+        data.shippingCost is number && data.shippingCost >= 0 && data.shippingCost <= 100000000 &&
+        data.shippingConfirmed is bool &&
+        data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 1000000000 &&
+        isValidOrderStatus(data.status) &&
+        (!('pickupSchedule' in data) || (data.pickupSchedule is string && data.pickupSchedule.size() <= 120)) &&
+        (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 500)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCustomOrder(data) {
+      return data.keys().hasAll([
+          'orderNumber', 'customerUid', 'customerName', 'customerWhatsapp',
+          'eventType', 'eventDate', 'hijabOutfitColor', 'flowerColor',
+          'flowerType', 'arrangementSize', 'modelStyle', 'attachmentType',
+          'referenceImages', 'deliveryMethod', 'quotedPrice', 'shippingCost',
+          'customerApprovedQuote', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderNumber', 'customerUid', 'customerName', 'customerWhatsapp',
+          'eventType', 'eventDate', 'hijabOutfitColor', 'flowerColor',
+          'flowerType', 'arrangementSize', 'modelStyle', 'foliageAccents',
+          'attachmentType', 'budgetRange', 'additionalNotes', 'referenceImages',
+          'deliveryMethod', 'shippingAddress', 'quotedPrice', 'shippingCost',
+          'priceQuoteNote', 'customerApprovedQuote', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 32 &&
+        data.orderNumber.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isValidId(data.customerUid) &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+        data.customerWhatsapp is string && data.customerWhatsapp.size() >= 6 && data.customerWhatsapp.size() <= 25 &&
+        data.eventType is string && data.eventType.size() >= 2 && data.eventType.size() <= 100 &&
+        data.eventDate is string && data.eventDate.size() >= 2 && data.eventDate.size() <= 40 &&
+        data.hijabOutfitColor is string && data.hijabOutfitColor.size() >= 1 && data.hijabOutfitColor.size() <= 100 &&
+        data.flowerColor is string && data.flowerColor.size() >= 1 && data.flowerColor.size() <= 100 &&
+        data.flowerType is string && data.flowerType.size() >= 1 && data.flowerType.size() <= 120 &&
+        data.arrangementSize is string && data.arrangementSize.size() >= 1 && data.arrangementSize.size() <= 80 &&
+        data.modelStyle is string && data.modelStyle.size() >= 1 && data.modelStyle.size() <= 120 &&
+        (!('foliageAccents' in data) || (data.foliageAccents is string && data.foliageAccents.size() <= 160)) &&
+        data.attachmentType is string && data.attachmentType.size() >= 1 && data.attachmentType.size() <= 80 &&
+        (!('budgetRange' in data) || (data.budgetRange is string && data.budgetRange.size() <= 80)) &&
+        (!('additionalNotes' in data) || (data.additionalNotes is string && data.additionalNotes.size() <= 800)) &&
+        data.referenceImages is list && data.referenceImages.size() <= 4 &&
+        (data.referenceImages.size() == 0 || (data.referenceImages[0] is string && data.referenceImages[0].size() <= 500)) &&
+        isValidDeliveryMethod(data.deliveryMethod) &&
+        (!('shippingAddress' in data) || (data.shippingAddress is string && data.shippingAddress.size() <= 400)) &&
+        data.quotedPrice is number && data.quotedPrice >= 0 && data.quotedPrice <= 100000000 &&
+        data.shippingCost is number && data.shippingCost >= 0 && data.shippingCost <= 100000000 &&
+        (!('priceQuoteNote' in data) || (data.priceQuoteNote is string && data.priceQuoteNote.size() <= 500)) &&
+        data.customerApprovedQuote is bool &&
+        isValidOrderStatus(data.status) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // === Collection Rules ===
+
+    match /storeSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow create, update: if isAdmin() && isValidId(settingId) && isValidStoreSettings(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /customers/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(userId) && isOwner(userId) &&
+        isValidCustomer(incoming()) && incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(userId) && isValidCustomer(incoming()) &&
+        incoming().uid == existing().uid && incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'whatsapp', 'address', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (isAdmin() || (isSignedIn() && existing().customerUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.customerUid == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(orderId) && isValidOrder(incoming()) &&
+        incoming().customerUid == request.auth.uid &&
+        incoming().status == 'Pesanan Masuk' &&
+        incoming().shippingCost == 0 &&
+        incoming().shippingConfirmed == false &&
+        incoming().totalAmount == incoming().productSubtotal &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(orderId) && isValidOrder(incoming()) &&
+        incoming().customerUid == existing().customerUid &&
+        incoming().orderNumber == existing().orderNumber &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isOwner(existing().customerUid) &&
+            !(existing().status in ['Selesai', 'Dibatalkan']) &&
+            (
+              (existing().status in ['Pesanan Masuk', 'Menunggu Konfirmasi Admin', 'Menunggu Pembayaran'] &&
+                incoming().status == 'Dibatalkan' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+              (incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt']))
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /customOrders/{customOrderId} {
+      allow get: if isValidId(customOrderId) && (isAdmin() || (isSignedIn() && existing().customerUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.customerUid == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(customOrderId) && isValidCustomOrder(incoming()) &&
+        incoming().customerUid == request.auth.uid &&
+        incoming().status == 'Pesanan Masuk' &&
+        incoming().quotedPrice == 0 &&
+        incoming().shippingCost == 0 &&
+        incoming().customerApprovedQuote == false &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(customOrderId) && isValidCustomOrder(incoming()) &&
+        incoming().customerUid == existing().customerUid &&
+        incoming().orderNumber == existing().orderNumber &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isOwner(existing().customerUid) &&
+            !(existing().status in ['Selesai', 'Dibatalkan']) &&
+            (
+              // Action: Approve Quote
+              (existing().status == 'Menunggu Persetujuan Harga' &&
+                existing().quotedPrice > 0 &&
+                incoming().customerApprovedQuote == true &&
+                incoming().status == 'Menunggu Pembayaran' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['customerApprovedQuote', 'status', 'updatedAt'])) ||
+              // Action: Cancel Custom Order
+              (existing().status in ['Pesanan Masuk', 'Menunggu Konfirmasi Admin', 'Menunggu Persetujuan Harga'] &&
+                incoming().status == 'Dibatalkan' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(customOrderId);
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow write: if false;
+    }
+  }
+}
