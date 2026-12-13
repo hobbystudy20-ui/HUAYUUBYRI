@@ -5,8 +5,10 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import {
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   User as FirebaseUser,
 } from 'firebase/auth';
@@ -28,6 +30,7 @@ import {
 import {
   auth,
   db,
+  formatAuthErrorMessage,
   googleProvider,
   handleFirestoreError,
   isAdminAccount,
@@ -78,6 +81,8 @@ function toIsoString(val: unknown): string {
 
 export default function App() {
   const [authReady, setAuthReady] = useState(false);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<{ code: string; message: string } | null>(null);
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [activePage, setActivePage] = useState<ActivePage>('beranda');
   const [selectedCategory, setSelectedCategory] = useState<ProductCategory | 'Semua'>('Semua');
@@ -151,7 +156,11 @@ export default function App() {
     }, 4000);
   }, []);
 
-  const isAdmin = isAdminAccount(firebaseUser?.email, firebaseUser?.emailVerified);
+  const resolvedUserEmail =
+    firebaseUser?.email ||
+    firebaseUser?.providerData?.find((p) => Boolean(p?.email))?.email ||
+    '';
+  const isAdmin = isAdminAccount(resolvedUserEmail, firebaseUser?.emailVerified);
 
   // Sync Cart & Wishlist to localStorage
   useEffect(() => {
@@ -178,15 +187,29 @@ export default function App() {
     } catch {}
   }, [localCustomOrders]);
 
-  // 1. Test connection & Auth subscription
+  // 1. Test connection & Auth subscription + Redirect result handler
   useEffect(() => {
     testConnection();
+    getRedirectResult(auth)
+      .then((result) => {
+        if (result?.user) {
+          setAuthError(null);
+          showToast('Berhasil masuk dengan akun Google.');
+        }
+      })
+      .catch((err) => {
+        console.error('Redirect Google error:', err);
+        setAuthError(formatAuthErrorMessage(err));
+      });
     const unsub = onAuthStateChanged(auth, (user) => {
       setFirebaseUser(user);
       setAuthReady(true);
+      if (user) {
+        setAuthError(null);
+      }
     });
     return unsub;
-  }, []);
+  }, [showToast]);
 
   // 2. Load public store settings & catalog from Firestore
   const loadPublicData = useCallback(async () => {
@@ -423,17 +446,57 @@ export default function App() {
 
   // Auth Handlers
   const handleGoogleLogin = async () => {
+    if (authLoading) return;
+    setAuthLoading(true);
+    setAuthError(null);
     try {
       await signInWithPopup(auth, googleProvider);
+      setAuthError(null);
       showToast('Berhasil masuk dengan akun Google.');
     } catch (err) {
       console.error('Login Google error:', err);
-      showToast('Masuk dibatalkan atau pop-up diblokir browser.');
+      const parsed = formatAuthErrorMessage(err);
+      const inIframe = typeof window !== 'undefined' && window.self !== window.top;
+      if (
+        !inIframe &&
+        (parsed.code === 'auth/popup-blocked' ||
+          parsed.code === 'auth/operation-not-supported-in-this-environment')
+      ) {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr) {
+          const redirectParsed = formatAuthErrorMessage(redirectErr);
+          setAuthError(redirectParsed);
+          showToast(redirectParsed.message);
+          return;
+        }
+      }
+      setAuthError(parsed);
+      showToast(parsed.message);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleGoogleRedirectLogin = async () => {
+    if (authLoading) return;
+    setAuthLoading(true);
+    setAuthError(null);
+    try {
+      await signInWithRedirect(auth, googleProvider);
+    } catch (err) {
+      console.error('Redirect login error:', err);
+      const parsed = formatAuthErrorMessage(err);
+      setAuthError(parsed);
+      showToast(parsed.message);
+      setAuthLoading(false);
     }
   };
 
   const handleLogout = async () => {
     await signOut(auth);
+    setAuthError(null);
     showToast('Anda telah keluar dari akun.');
     if (activePage === 'admin') {
       setActivePage('beranda');
@@ -944,7 +1007,7 @@ export default function App() {
         wishlistCount={wishlistIds.length}
         onOpenCart={() => setCartOpen(true)}
         onOpenWishlist={() => setWishlistOpen(true)}
-        userName={firebaseUser?.displayName || null}
+        userName={firebaseUser?.displayName || resolvedUserEmail || null}
         isAdmin={isAdmin}
         onAuthClick={handleGoogleLogin}
         storeLocation={storeSettings.location}
@@ -1052,18 +1115,22 @@ export default function App() {
                 ? {
                     uid: firebaseUser.uid,
                     name: firebaseUser.displayName || 'Admin',
-                    email: firebaseUser.email || '',
+                    email: resolvedUserEmail,
                   }
                 : null
             }
             isAdmin={isAdmin}
             adminEmailHint={ADMIN_EMAIL}
+            authLoading={authLoading}
+            authError={authError}
             products={products}
             orders={combinedOrders}
             customOrders={combinedCustomOrders}
             customers={customers}
             storeSettings={storeSettings}
             onGoogleLogin={handleGoogleLogin}
+            onGoogleRedirectLogin={handleGoogleRedirectLogin}
+            onLogout={handleLogout}
             onSaveProduct={handleAdminSaveProduct}
             onDeleteProduct={handleAdminDeleteProduct}
             onToggleProductStock={handleAdminToggleProductStock}

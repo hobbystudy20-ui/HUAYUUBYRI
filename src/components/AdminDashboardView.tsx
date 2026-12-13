@@ -14,6 +14,9 @@ import {
   MessageCircle,
   Check,
   X,
+  ExternalLink,
+  AlertCircle,
+  LogOut,
 } from 'lucide-react';
 import {
   CustomOrder,
@@ -41,12 +44,16 @@ interface AdminDashboardViewProps {
   user: { uid: string; name: string; email: string } | null;
   isAdmin: boolean;
   adminEmailHint: string;
+  authLoading: boolean;
+  authError: { code: string; message: string } | null;
   products: Product[];
   orders: Order[];
   customOrders: CustomOrder[];
   customers: CustomerProfile[];
   storeSettings: StoreSettings;
   onGoogleLogin: () => Promise<void>;
+  onGoogleRedirectLogin: () => Promise<void>;
+  onLogout: () => Promise<void>;
   onSaveProduct: (product: Omit<Product, 'id'>, existingId?: string) => Promise<void>;
   onDeleteProduct: (productId: string) => Promise<void>;
   onToggleProductStock: (product: Product, makeReady: boolean) => Promise<void>;
@@ -78,12 +85,16 @@ export function AdminDashboardView({
   user,
   isAdmin,
   adminEmailHint,
+  authLoading,
+  authError,
   products,
   orders,
   customOrders,
   customers,
   storeSettings,
   onGoogleLogin,
+  onGoogleRedirectLogin,
+  onLogout,
   onSaveProduct,
   onDeleteProduct,
   onToggleProductStock,
@@ -152,39 +163,98 @@ export function AdminDashboardView({
   >({});
 
   if (!user || !isAdmin) {
+    const inIframe = typeof window !== 'undefined' && window.self !== window.top;
+    const currentUrl = typeof window !== 'undefined' ? window.location.href : '#';
+
     return (
       <div className="max-w-lg mx-auto my-8 bg-white/95 rounded-3xl p-6 md:p-8 border border-pink-100 shadow-sm text-center space-y-4">
         <div className="w-14 h-14 rounded-2xl bg-pink-50 border border-pink-200 flex items-center justify-center text-[#8c3f56] mx-auto">
           <ShieldCheck className="w-7 h-7" />
         </div>
         <h1 className="text-xl font-bold text-[#5b2a3b]">Panel Admin RieByYou</h1>
+
+        {authError && (
+          <div className="text-left rounded-2xl bg-rose-50 border border-rose-200 p-3.5 space-y-2">
+            <div className="flex items-start gap-2 text-xs text-rose-800">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+              <div>
+                <p className="font-bold">Kendala Login Google</p>
+                <p className="mt-0.5 leading-relaxed">{authError.message}</p>
+                <p className="mt-1 text-[10px] font-mono text-rose-600">Kode: {authError.code}</p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {!user ? (
-          <>
+          <div className="space-y-3">
             <p className="text-xs md:text-sm text-[#7c5260] leading-relaxed">
-              Silakan masuk menggunakan akun Google admin ({adminEmailHint}) untuk mengelola produk, video hero, pesanan masuk, penawaran harga custom, dan informasi toko.
+              Silakan masuk menggunakan akun Google admin (<strong>{adminEmailHint}</strong>) untuk mengubah status Ready Stock / Stok Habis, mengelola produk, video hero, dan pesanan.
             </p>
-            <button
-              type="button"
-              onClick={onGoogleLogin}
-              className="px-6 py-3 rounded-full bg-[#8c3f56] hover:bg-[#733145] text-white text-sm font-semibold inline-flex items-center gap-2 shadow-md"
-            >
-              <LogIn className="w-4 h-4" />
-              <span>Masuk Admin dengan Google</span>
-            </button>
-          </>
+            <div className="flex flex-col items-center gap-2.5">
+              <button
+                type="button"
+                disabled={authLoading}
+                onClick={onGoogleLogin}
+                className="w-full sm:w-auto px-6 py-3 rounded-full bg-[#8c3f56] hover:bg-[#733145] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-md transition-colors"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>{authLoading ? 'Menghubungkan ke Google...' : 'Masuk Admin dengan Google'}</span>
+              </button>
+
+              {!inIframe && (
+                <button
+                  type="button"
+                  disabled={authLoading}
+                  onClick={onGoogleRedirectLogin}
+                  className="text-xs font-semibold text-[#8c3f56] hover:underline disabled:opacity-60"
+                >
+                  Atau masuk lewat halaman pengalihan Google
+                </button>
+              )}
+
+              {inIframe && (
+                <div className="w-full rounded-2xl bg-pink-50/70 border border-pink-200 p-3 text-xs text-[#6e3347] space-y-2 mt-1">
+                  <p className="leading-relaxed">
+                    Jika jendela login Google tidak muncul atau diblokir di dalam pratinjau, buka toko di tab browser baru agar login berjalan lancar:
+                  </p>
+                  <a
+                    href={currentUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-pink-100 text-[#8c3f56] border border-pink-200 font-semibold shadow-xs transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Buka Halaman Ini di Tab Baru</span>
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
         ) : (
           <div className="space-y-3">
             <p className="text-xs md:text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-2xl p-3">
-              Akun <strong>{user.email}</strong> tidak memiliki akses admin. Panel ini hanya dapat diakses oleh akun admin terverifikasi ({adminEmailHint}).
+              Akun <strong>{user.email || '(tanpa email)'}</strong> tidak memiliki akses admin. Panel ini hanya dapat diakses oleh akun Google admin terverifikasi (<strong>{adminEmailHint}</strong>).
             </p>
-            <button
-              type="button"
-              onClick={onGoogleLogin}
-              className="px-5 py-2.5 rounded-full bg-[#8c3f56] hover:bg-[#733145] text-white text-xs font-semibold inline-flex items-center gap-2"
-            >
-              <LogIn className="w-4 h-4" />
-              <span>Ganti Akun Google Admin</span>
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                disabled={authLoading}
+                onClick={onGoogleLogin}
+                className="px-5 py-2.5 rounded-full bg-[#8c3f56] hover:bg-[#733145] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-2"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>{authLoading ? 'Memproses...' : 'Ganti ke Akun Google Admin'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="px-4 py-2.5 rounded-full bg-pink-50 hover:bg-pink-100 text-[#8c3f56] text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Keluar</span>
+              </button>
+            </div>
           </div>
         )}
       </div>
