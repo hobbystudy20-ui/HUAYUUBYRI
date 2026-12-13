@@ -78,7 +78,7 @@ export function ProductDetailModal({
                 Ketersediaan:{' '}
                 {isAvailable ? (
                   <span className="text-emerald-700 font-semibold">
-                    Tersedia (Stok: {product.stock})
+                    Ready Stock (Stok: {product.stock})
                   </span>
                 ) : (
                   <span className="text-rose-700 font-semibold">Stok Habis</span>

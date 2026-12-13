@@ -133,7 +133,7 @@ export function CatalogView({
                 onChange={(e) => setOnlyAvailable(e.target.checked)}
                 className="rounded accent-[#d85a7d]"
               />
-              <span>Hanya yang tersedia</span>
+              <span>Hanya Ready Stock</span>
             </label>
 
             <div className="inline-flex items-center gap-1.5">

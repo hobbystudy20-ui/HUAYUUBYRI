@@ -74,15 +74,6 @@ export function Header({
             <span className="truncate font-medium">{storeLocation}</span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onNavigate('custom')}
-            className="hidden sm:inline-flex items-center gap-1 text-[#7f364e] hover:text-[#b4506d] font-medium transition-colors whitespace-nowrap"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[#d46b89]" />
-            <span>Custom sesuai keinginanmu</span>
-          </button>
-
           <div className="flex items-center gap-2 shrink-0">
             {isAdmin && (
               <button

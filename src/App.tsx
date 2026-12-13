@@ -829,6 +829,35 @@ export default function App() {
     }
   };
 
+  const handleAdminToggleProductStock = async (product: Product, makeReady: boolean) => {
+    if (!isAdmin) return;
+    await ensureInitialProductsSeeded();
+    const pid = sanitizeFirestoreId(product.id);
+    const path = `products/${pid}`;
+    const nextStock = makeReady ? (product.stock > 0 ? product.stock : 10) : 0;
+    try {
+      await updateDoc(doc(db, 'products', pid), {
+        isAvailable: makeReady,
+        stock: nextStock,
+        updatedAt: serverTimestamp(),
+      });
+      setProducts((prev) =>
+        prev.map((item) =>
+          item.id === product.id
+            ? { ...item, isAvailable: makeReady, stock: nextStock }
+            : item
+        )
+      );
+      showToast(
+        makeReady
+          ? `"${product.name}" sekarang Ready Stock.`
+          : `"${product.name}" ditandai Stok Habis.`
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, path);
+    }
+  };
+
   const handleAdminSaveStoreSettings = async (settings: StoreSettings) => {
     if (!isAdmin) return;
     const path = 'storeSettings/main';
@@ -1037,6 +1066,7 @@ export default function App() {
             onGoogleLogin={handleGoogleLogin}
             onSaveProduct={handleAdminSaveProduct}
             onDeleteProduct={handleAdminDeleteProduct}
+            onToggleProductStock={handleAdminToggleProductStock}
             onSaveStoreSettings={handleAdminSaveStoreSettings}
             onUpdateOrder={handleAdminUpdateOrder}
             onUpdateCustomOrder={handleAdminUpdateCustomOrder}

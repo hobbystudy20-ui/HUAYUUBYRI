@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ShieldCheck,
   Plus,
@@ -49,6 +49,7 @@ interface AdminDashboardViewProps {
   onGoogleLogin: () => Promise<void>;
   onSaveProduct: (product: Omit<Product, 'id'>, existingId?: string) => Promise<void>;
   onDeleteProduct: (productId: string) => Promise<void>;
+  onToggleProductStock: (product: Product, makeReady: boolean) => Promise<void>;
   onSaveStoreSettings: (settings: StoreSettings) => Promise<void>;
   onUpdateOrder: (
     order: Order,
@@ -85,12 +86,15 @@ export function AdminDashboardView({
   onGoogleLogin,
   onSaveProduct,
   onDeleteProduct,
+  onToggleProductStock,
   onSaveStoreSettings,
   onUpdateOrder,
   onUpdateCustomOrder,
 }: AdminDashboardViewProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('produk');
   const [feedbackMsg, setFeedbackMsg] = useState('');
+  const [stockFilter, setStockFilter] = useState<'semua' | 'ready' | 'habis'>('semua');
+  const [togglingStockId, setTogglingStockId] = useState<string | null>(null);
 
   // Product Form State
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -115,6 +119,10 @@ export function AdminDashboardView({
   const [settingsDraft, setSettingsDraft] = useState<StoreSettings>(storeSettings);
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
+
+  useEffect(() => {
+    setSettingsDraft(storeSettings);
+  }, [storeSettings]);
 
   // Order Edit Drafts
   const [orderDrafts, setOrderDrafts] = useState<
@@ -317,7 +325,7 @@ export function AdminDashboardView({
               <span>Dashboard Admin RieByYou</span>
             </h1>
             <p className="text-xs text-[#7c5260]">
-              Kelola katalog, unggah video produk asli, tinjau pesanan custom, dan atur pengiriman.
+              Admin aktif: <strong className="text-[#8c3f56]">{user.email}</strong> · Atur status Ready Stock / Stok Habis, katalog, video produk, dan pesanan.
             </p>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">
@@ -338,7 +346,7 @@ export function AdminDashboardView({
 
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
           {[
-            { id: 'produk' as AdminTab, label: 'Kelola Produk', icon: Package },
+            { id: 'produk' as AdminTab, label: 'Kelola Produk & Stok', icon: Package },
             { id: 'video-toko' as AdminTab, label: 'Video Hero & Toko', icon: Video },
             { id: 'pesanan' as AdminTab, label: `Pesanan Masuk (${orders.length})`, icon: Store },
             { id: 'custom' as AdminTab, label: `Permintaan Custom (${customOrders.length})`, icon: Sparkles },
@@ -373,19 +381,51 @@ export function AdminDashboardView({
         )}
       </div>
 
-      {/* TAB 1: PRODUK */}
+      {/* TAB 1: PRODUK & STOK */}
       {activeTab === 'produk' && (
         <div className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h2 className="text-base font-bold text-[#6d2d42]">Daftar Produk Katalog</h2>
+          <div className="bg-white/95 rounded-2xl p-4 border border-pink-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-[#6d2d42]">Daftar Produk & Status Stok</h2>
+              <p className="text-[11px] text-[#7c5260] mt-0.5">
+                Klik tombol <strong>Ready Stock</strong> atau <strong>Stok Habis</strong> di setiap produk untuk langsung mengubah ketersediaan di toko.
+              </p>
+            </div>
             <button
               type="button"
               onClick={openNewProductForm}
-              className="px-4 py-2 rounded-full bg-[#dc6e8d] hover:bg-[#c85a79] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs"
+              className="self-start sm:self-auto px-4 py-2 rounded-full bg-[#dc6e8d] hover:bg-[#c85a79] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               <span>Tambah Produk Baru</span>
             </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { id: 'semua' as const, label: `Semua (${products.length})` },
+              {
+                id: 'ready' as const,
+                label: `Ready Stock (${products.filter((p) => p.isAvailable && p.stock > 0).length})`,
+              },
+              {
+                id: 'habis' as const,
+                label: `Stok Habis (${products.filter((p) => !p.isAvailable || p.stock <= 0).length})`,
+              },
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setStockFilter(f.id)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                  stockFilter === f.id
+                    ? 'bg-[#8c3f56] text-white border-[#8c3f56]'
+                    : 'bg-white/95 text-[#6e3347] border-pink-200 hover:bg-pink-50'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
           </div>
 
           {showProductForm && (
@@ -495,7 +535,11 @@ export function AdminDashboardView({
                     type="number"
                     min="0"
                     value={prodStock}
-                    onChange={(e) => setProdStock(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setProdStock(val);
+                      setProdAvailable(Number(val) > 0);
+                    }}
                     className="w-full rounded-xl border border-pink-200 px-3 py-2 text-sm"
                   />
                 </div>
@@ -542,10 +586,18 @@ export function AdminDashboardView({
                   <input
                     type="checkbox"
                     checked={prodAvailable}
-                    onChange={(e) => setProdAvailable(e.target.checked)}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setProdAvailable(checked);
+                      if (checked && Number(prodStock) <= 0) {
+                        setProdStock('10');
+                      } else if (!checked) {
+                        setProdStock('0');
+                      }
+                    }}
                     className="accent-[#dc6e8d]"
                   />
-                  <span>Tersedia</span>
+                  <span>Ready Stock (Tersedia untuk dibeli)</span>
                 </label>
                 <label className="inline-flex items-center gap-1.5">
                   <input
@@ -587,49 +639,113 @@ export function AdminDashboardView({
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {products.map((p) => (
-              <div
-                key={p.id}
-                className="bg-white/95 rounded-2xl p-3.5 border border-pink-100 shadow-xs flex gap-3 items-center"
-              >
-                <div className="w-16 h-16 rounded-xl overflow-hidden bg-pink-50 shrink-0">
-                  <ProductVisual
-                    imageUrl={p.imageUrl}
-                    artworkKey={p.artworkKey}
-                    alt={p.name}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[11px] text-[#9b6a7a] truncate">{p.category}</p>
-                  <h3 className="text-xs font-bold text-[#4b2431] truncate">{p.name}</h3>
-                  <p className="text-xs font-bold text-[#b83b5e] mt-0.5">
-                    {formatProductPriceLabel(p)}
-                  </p>
-                  <p className="text-[11px] text-[#7c5260]">
-                    Stok: {p.stock} · {p.isAvailable ? 'Tersedia' : 'Nonaktif'}
-                  </p>
-                </div>
-                <div className="flex flex-col gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => openEditProductForm(p)}
-                    aria-label={`Edit ${p.name}`}
-                    className="p-2 rounded-xl bg-pink-50 hover:bg-pink-100 text-[#8c3f56]"
+            {products
+              .filter((p) => {
+                const isReady = p.isAvailable && p.stock > 0;
+                if (stockFilter === 'ready') return isReady;
+                if (stockFilter === 'habis') return !isReady;
+                return true;
+              })
+              .map((p) => {
+                const isReady = p.isAvailable && p.stock > 0;
+                const isToggling = togglingStockId === p.id;
+                return (
+                  <div
+                    key={p.id}
+                    className="bg-white/95 rounded-2xl p-3.5 border border-pink-100 shadow-xs space-y-3"
                   >
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteProduct(p.id)}
-                    aria-label={`Hapus ${p.name}`}
-                    className="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
+                    <div className="flex gap-3 items-center">
+                      <div className="w-16 h-16 rounded-xl overflow-hidden bg-pink-50 shrink-0">
+                        <ProductVisual
+                          imageUrl={p.imageUrl}
+                          artworkKey={p.artworkKey}
+                          alt={p.name}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[11px] text-[#9b6a7a] truncate">{p.category}</p>
+                        <h3 className="text-xs font-bold text-[#4b2431] truncate">{p.name}</h3>
+                        <p className="text-xs font-bold text-[#b83b5e] mt-0.5">
+                          {formatProductPriceLabel(p)}
+                        </p>
+                        <p className="text-[11px] mt-0.5">
+                          {isReady ? (
+                            <span className="text-emerald-700 font-semibold">
+                              Ready Stock (Stok: {p.stock})
+                            </span>
+                          ) : (
+                            <span className="text-rose-700 font-semibold">Stok Habis</span>
+                          )}
+                        </p>
+                      </div>
+                      <div className="flex flex-col gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => openEditProductForm(p)}
+                          aria-label={`Edit ${p.name}`}
+                          className="p-2 rounded-xl bg-pink-50 hover:bg-pink-100 text-[#8c3f56]"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteProduct(p.id)}
+                          aria-label={`Hapus ${p.name}`}
+                          className="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* 1-Click Ready Stock / Stok Habis Switch */}
+                    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-pink-100">
+                      <button
+                        type="button"
+                        disabled={isToggling || isReady}
+                        onClick={async () => {
+                          setTogglingStockId(p.id);
+                          try {
+                            await onToggleProductStock(p, true);
+                            setFeedbackMsg(`"${p.name}" diubah ke Ready Stock.`);
+                          } finally {
+                            setTogglingStockId(null);
+                          }
+                        }}
+                        className={`py-1.5 px-3 rounded-xl text-[11px] font-bold transition-colors border ${
+                          isReady
+                            ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                            : 'bg-white hover:bg-emerald-50 text-emerald-700 border-emerald-200'
+                        } disabled:opacity-80`}
+                      >
+                        {isToggling && !isReady ? 'Menyimpan...' : '✓ Ready Stock'}
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={isToggling || !isReady}
+                        onClick={async () => {
+                          setTogglingStockId(p.id);
+                          try {
+                            await onToggleProductStock(p, false);
+                            setFeedbackMsg(`"${p.name}" ditandai Stok Habis.`);
+                          } finally {
+                            setTogglingStockId(null);
+                          }
+                        }}
+                        className={`py-1.5 px-3 rounded-xl text-[11px] font-bold transition-colors border ${
+                          !isReady
+                            ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                            : 'bg-white hover:bg-rose-50 text-rose-700 border-rose-200'
+                        } disabled:opacity-80`}
+                      >
+                        {isToggling && isReady ? 'Menyimpan...' : '✕ Stok Habis'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
           </div>
         </div>
       )}

@@ -20,11 +20,12 @@ export function ProductCard({
   onQuickAdd,
 }: ProductCardProps) {
   const isCustomType = product.priceType !== 'fixed' || product.category === 'Pesanan Custom';
-  const topTag = !product.isAvailable || product.stock <= 0
-    ? 'Habis'
+  const isOutOfStock = !product.isAvailable || product.stock <= 0;
+  const topTag = isOutOfStock
+    ? 'Stok Habis'
     : isCustomType
     ? 'Custom Order'
-    : 'Siap Beli';
+    : 'Ready Stock';
 
   return (
     <article className="bg-white rounded-2xl p-2.5 md:p-3 border border-pink-100 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col">
@@ -46,11 +47,11 @@ export function ProductCard({
         {/* Top-left single subtle label */}
         <span
           className={`absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-tight ${
-            !product.isAvailable || product.stock <= 0
-              ? 'bg-stone-600/90 text-white'
+            isOutOfStock
+              ? 'bg-rose-700/95 text-white'
               : isCustomType
               ? 'bg-[#e27292] text-white'
-              : 'bg-[#8c3f56] text-white'
+              : 'bg-emerald-700/90 text-white'
           }`}
         >
           {topTag}
@@ -98,19 +99,23 @@ export function ProductCard({
       {/* CTA Button */}
       <button
         type="button"
-        disabled={!product.isAvailable || product.stock <= 0}
+        disabled={isOutOfStock}
         onClick={() =>
           product.priceType === 'quote_only' ? onOpenDetail(product) : onQuickAdd(product)
         }
         className={`mt-2.5 w-full py-2 px-3 rounded-full text-xs md:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors min-h-[38px] ${
-          !product.isAvailable || product.stock <= 0
+          isOutOfStock
             ? 'bg-stone-200 text-stone-500 cursor-not-allowed'
             : 'bg-[#ea7e9a] hover:bg-[#d86987] text-white shadow-xs'
         }`}
       >
         <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
         <span className="truncate">
-          {product.priceType === 'quote_only' ? 'Pesan Custom' : '+ Keranjang'}
+          {isOutOfStock
+            ? 'Stok Habis'
+            : product.priceType === 'quote_only'
+            ? 'Pesan Custom'
+            : '+ Keranjang'}
         </span>
       </button>
     </article>
