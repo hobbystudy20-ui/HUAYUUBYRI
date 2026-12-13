@@ -40,7 +40,7 @@ export const ORDER_STATUS_LIST: OrderStatus[] = [
   'Dibatalkan',
 ];
 
-export type DeliveryMethod = 'pickup_jebres' | 'gosend_manual';
+export type DeliveryMethod = 'pickup_jebres' | 'local_delivery_2km' | 'external_courier';
 export type PriceType = 'fixed' | 'starting_from' | 'quote_only';
 
 export type ArtworkKey =
@@ -166,7 +166,7 @@ export interface StoreSettings {
   promoBannerText: string;
   pickupAddress: string;
   pickupHours: string;
-  gosendNotes: string;
+  deliveryNotes: string;
 }
 
 export type ActivePage =

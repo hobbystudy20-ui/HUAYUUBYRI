@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Clock, MessageCircle, Truck, Store, Sparkles, Flower2, HeartHandshake } from 'lucide-react';
+import { MapPin, Clock, MessageCircle, Store, Sparkles, Flower2, HeartHandshake } from 'lucide-react';
 import { ActivePage, StoreSettings } from '../types/store';
 import { buildWhatsappUrl } from '../utils/format';
 import { RibbonBowIcon } from './BatikDecor';
@@ -17,16 +17,16 @@ export function HowToOrderView({
       desc: 'Jelajahi koleksi hiasan bunga siap beli, pilih warna dan ukuran yang sesuai hijabmu, lalu klik + Keranjang atau Beli Sekarang.',
     },
     {
-      title: '2. Isi Data & Pilih Metode Terima',
-      desc: 'Masukkan nama dan WhatsApp. Pilih Ambil Sendiri di Jebres, Surakarta atau Pengiriman GoSend (isi alamat lengkap).',
+      title: '2. Pilih Pengambilan atau Pengiriman',
+      desc: 'Pilih Ambil Sendiri di Jebres, Diantar Langsung (maksimal jarak 2 km), atau Jasa Pengiriman Online dari Luar.',
     },
     {
       title: '3. Konfirmasi Admin & Pembayaran',
-      desc: 'Admin mengonfirmasi ketersediaan, jadwal pengambilan (untuk Ambil Sendiri) atau tarif GoSend manual (untuk pengiriman).',
+      desc: 'Admin mengonfirmasi ketersediaan produk, jadwal pengambilan/pengantaran, dan detail pengiriman bersama Anda.',
     },
     {
-      title: '4. Pengiriman atau Pengambilan',
-      desc: 'Setelah pemeriksaan produk selesai, pesanan siap diambil di Jebres atau dikirimkan oleh kurir GoSend yang dipesan manual oleh admin.',
+      title: '4. Pengambilan atau Pengiriman',
+      desc: 'Setelah pemeriksaan produk selesai, pesanan siap diambil di Jebres, diantar (maks. 2 km), atau dikirim lewat jasa online pilihan Anda.',
     },
   ];
 
@@ -44,8 +44,8 @@ export function HowToOrderView({
       desc: 'Pesanan custom tidak otomatis disetujui. Anda dapat meninjau harga produk dan ongkir terlebih dahulu sebelum menekan Setujui Harga.',
     },
     {
-      title: '4. Perangkaian Bunga 3D & Penyelesaian',
-      desc: 'Setelah pembayaran, tim RieByYou merangkai pesanan custom dengan rapi, melakukan pemeriksaan kualitas, lalu siap diambil atau dikirim.',
+      title: '4. Perangkaian Bunga 3D & Pengambilan',
+      desc: 'Setelah pembayaran, tim RieByYou merangkai pesanan custom dengan rapi, melakukan pemeriksaan kualitas, lalu siap diambil di Jebres.',
     },
   ];
 
@@ -89,17 +89,17 @@ export function HowToOrderView({
           <div className="rounded-2xl bg-white border border-pink-200 p-4">
             <p className="font-bold text-[#5b2a3b] flex items-center gap-1.5">
               <Store className="w-4 h-4 text-[#c85a79]" />
-              <span>A. Ambil Sendiri (Jebres, Surakarta)</span>
+              <span>Ambil Sendiri di Jebres, Surakarta</span>
             </p>
             <p className="mt-1.5">{storeSettings.pickupAddress}</p>
             <p className="mt-1 text-[#7c5260]">{storeSettings.pickupHours}</p>
           </div>
           <div className="rounded-2xl bg-white border border-pink-200 p-4">
             <p className="font-bold text-[#5b2a3b] flex items-center gap-1.5">
-              <Truck className="w-4 h-4 text-[#c85a79]" />
-              <span>B. Pengiriman GoSend Manual</span>
+              <MapPin className="w-4 h-4 text-[#c85a79]" />
+              <span>Diantar Maks. 2 km atau Jasa Online Luar</span>
             </p>
-            <p className="mt-1.5 leading-relaxed">{storeSettings.gosendNotes}</p>
+            <p className="mt-1.5 leading-relaxed">{storeSettings.deliveryNotes}</p>
           </div>
         </div>
 
@@ -162,7 +162,7 @@ export function AboutUsView({ storeSettings }: { storeSettings: StoreSettings })
             <HeartHandshake className="w-5 h-5 text-[#c85a79] mb-2" />
             <h2 className="text-xs font-bold text-[#5b2a3b]">Pelayanan Hangat dari Solo</h2>
             <p className="text-xs text-[#6e3347] mt-1 leading-relaxed">
-              Konsultasi langsung dengan admin, bisa ambil sendiri di Jebres atau kirim aman dengan GoSend.
+              Konsultasi langsung dengan admin dan pengambilan pesanan mudah di atelier kami di Jebres, Surakarta.
             </p>
           </div>
         </div>
@@ -200,7 +200,7 @@ export function ContactView({ storeSettings }: { storeSettings: StoreSettings })
                 <span>WhatsApp Admin RieByYou</span>
               </p>
               <p className="text-emerald-800 mt-1">
-                Konsultasi warna, cek tarif GoSend, dan konfirmasi jadwal ambil langsung bersama admin.
+                Konsultasi warna, ketersediaan produk, dan konfirmasi jadwal pengambilan langsung bersama admin.
               </p>
             </div>
             <a

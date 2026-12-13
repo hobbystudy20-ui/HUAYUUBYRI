@@ -3,7 +3,7 @@
 ## 1. Invarian Data
 1. Semua dokumen pengguna (`customers/{userId}`) terisolasi berdasarkan `request.auth.uid == userId` atau `isAdmin()`.
 2. Pelanggan hanya dapat membuat pesanan (`orders`, `customOrders`) dengan `customerUid == request.auth.uid`, status awal wajib `'Pesanan Masuk'`, dan untuk `customOrders` field `customerApprovedQuote` wajib `false` serta `quotedPrice == 0` saat dibuat.
-3. Pelanggan tidak dapat memodifikasi harga, ongkos kirim GoSend, atau melompati status pesanan menjadi `'Selesai'` atau `'Sedang Diproses'`. Hanya admin terverifikasi (`isAdmin()`) yang dapat memberikan penawaran harga, mengonfirmasi ongkos kirim GoSend, dan memperbarui status proses.
+3. Pelanggan tidak dapat memodifikasi harga, ongkos kirim, atau melompati status pesanan menjadi `'Selesai'` atau `'Sedang Diproses'`. Hanya admin terverifikasi (`isAdmin()`) yang dapat memberikan penawaran harga, mengonfirmasi ongkos kirim, dan memperbarui status proses.
 4. Pelanggan hanya dapat menyetujui penawaran custom (`customerApprovedQuote: true`, `status: 'Menunggu Pembayaran'`) apabila status saat ini adalah `'Menunggu Persetujuan Harga'` dan `quotedPrice > 0`.
 5. Hanya admin terverifikasi (`email_verified == true`) yang dapat menulis ke `products`, `storeSettings`, atau membaca seluruh daftar `customers`, `orders`, dan `customOrders`.
 6. Semua stempel waktu (`createdAt`, `updatedAt`) wajib divalidasi dengan `request.time`.

@@ -20,6 +20,7 @@ import {
 } from '../types/store';
 import {
   buildWhatsappUrl,
+  formatDeliveryMethodLabel,
   formatRupiah,
   getStatusBadgeStyle,
 } from '../utils/format';
@@ -167,7 +168,7 @@ export function AccountOrdersView({
                 type="text"
                 value={addrInput}
                 onChange={(e) => setAddrInput(e.target.value)}
-                placeholder="Alamat pengiriman GoSend"
+                placeholder="Alamat pengantaran / pengiriman"
                 className="rounded-xl border border-pink-200 px-3 py-2 text-xs text-[#4b2431]"
               />
             </div>
@@ -279,9 +280,10 @@ export function AccountOrdersView({
                 <div>
                   <p>
                     <strong>Metode Terima:</strong>{' '}
-                    {co.deliveryMethod === 'pickup_jebres'
-                      ? 'Ambil Sendiri di Jebres, Surakarta'
-                      : `Pengiriman GoSend (${co.shippingAddress})`}
+                    {formatDeliveryMethodLabel(co.deliveryMethod)}
+                    {co.deliveryMethod !== 'pickup_jebres' && co.shippingAddress
+                      ? ` (${co.shippingAddress})`
+                      : ''}
                   </p>
                   <p className="mt-1">
                     <strong>Penawaran Harga Produk:</strong>{' '}
@@ -290,13 +292,13 @@ export function AccountOrdersView({
                     </span>
                   </p>
                   <p>
-                    <strong>Ongkos Kirim:</strong>{' '}
+                    <strong>Biaya Antar / Kirim:</strong>{' '}
                     <span className="font-semibold tabular-nums">
                       {co.deliveryMethod === 'pickup_jebres'
                         ? 'Rp0 (Ambil Sendiri)'
                         : co.shippingCost > 0
                         ? formatRupiah(co.shippingCost)
-                        : 'Dikonfirmasi Admin (GoSend)'}
+                        : 'Dikonfirmasi Admin / Jasa Online Luar'}
                     </span>
                   </p>
                   {co.priceQuoteNote && (
@@ -314,8 +316,8 @@ export function AccountOrdersView({
                     <p className="font-bold">Admin telah mengirim penawaran harga!</p>
                     <p className="mt-0.5">
                       Harga Produk: <strong>{formatRupiah(co.quotedPrice)}</strong>
-                      {co.deliveryMethod === 'gosend_manual' && co.shippingCost > 0
-                        ? ` + Ongkir GoSend: ${formatRupiah(co.shippingCost)}`
+                      {co.deliveryMethod !== 'pickup_jebres' && co.shippingCost > 0
+                        ? ` + Biaya Antar/Kirim: ${formatRupiah(co.shippingCost)}`
                         : ''}
                       . Silakan setujui jika sesuai agar pesanan dapat diproses.
                     </p>
@@ -428,9 +430,10 @@ export function AccountOrdersView({
                 <div className="space-y-0.5 text-[#6e3347]">
                   <p>
                     <strong>Metode Penerimaan:</strong>{' '}
-                    {order.deliveryMethod === 'pickup_jebres'
-                      ? 'Ambil Sendiri di Jebres, Surakarta'
-                      : `GoSend (${order.shippingAddress})`}
+                    {formatDeliveryMethodLabel(order.deliveryMethod)}
+                    {order.deliveryMethod !== 'pickup_jebres' && order.shippingAddress
+                      ? ` (${order.shippingAddress})`
+                      : ''}
                   </p>
                   {order.pickupSchedule && (
                     <p className="text-emerald-700 font-medium">
@@ -447,7 +450,7 @@ export function AccountOrdersView({
                     <strong className="tabular-nums">{formatRupiah(order.productSubtotal)}</strong>
                   </p>
                   <p>
-                    Ongkos Kirim:{' '}
+                    Biaya Antar / Kirim:{' '}
                     <strong className="tabular-nums">
                       {order.deliveryMethod === 'pickup_jebres'
                         ? 'Rp0 (Ambil Sendiri)'

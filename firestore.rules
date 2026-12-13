@@ -66,7 +66,7 @@ service cloud.firestore {
     }
 
     function isValidDeliveryMethod(method) {
-      return method in ['pickup_jebres', 'gosend_manual'];
+      return method in ['pickup_jebres', 'local_delivery_2km', 'external_courier'];
     }
 
     // === Validation Blueprints ===
@@ -78,7 +78,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'storeName', 'tagline', 'location', 'whatsappNumber',
           'heroVideoUrl', 'heroVideoTitle', 'promoBannerText',
-          'pickupAddress', 'pickupHours', 'gosendNotes', 'updatedAt'
+          'pickupAddress', 'pickupHours', 'deliveryNotes', 'updatedAt'
         ]) &&
         data.storeName is string && data.storeName.size() >= 2 && data.storeName.size() <= 60 &&
         data.tagline is string && data.tagline.size() >= 2 && data.tagline.size() <= 140 &&
@@ -89,7 +89,7 @@ service cloud.firestore {
         (!('promoBannerText' in data) || (data.promoBannerText is string && data.promoBannerText.size() <= 200)) &&
         (!('pickupAddress' in data) || (data.pickupAddress is string && data.pickupAddress.size() <= 300)) &&
         (!('pickupHours' in data) || (data.pickupHours is string && data.pickupHours.size() <= 120)) &&
-        (!('gosendNotes' in data) || (data.gosendNotes is string && data.gosendNotes.size() <= 300)) &&
+        (!('deliveryNotes' in data) || (data.deliveryNotes is string && data.deliveryNotes.size() <= 300)) &&
         data.updatedAt is timestamp;
     }
 

@@ -8,11 +8,11 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   heroVideoUrl: '',
   heroVideoTitle: 'Video Produk Asli RieByYou',
   promoBannerText:
-    'Gratis konsultasi warna hijab & busana · Ambil Sendiri di Jebres, Surakarta atau Pengiriman GoSend (ongkir dikonfirmasi admin).',
+    'Gratis konsultasi warna hijab & busana · Ambil Sendiri di Jebres, diantar maks. jarak 2 km, atau pakai jasa kirim online dari luar.',
   pickupAddress: 'Jl. Ir. Sutami, Kec. Jebres, Kota Surakarta, Jawa Tengah 57126',
   pickupHours: 'Senin – Sabtu, 09.00 – 17.00 WIB (Sesuai janji konfirmasi admin)',
-  gosendNotes:
-    'Pengiriman khusus area Surakarta dan sekitarnya menggunakan GoSend yang dipesan manual oleh admin. Ongkos kirim dikonfirmasi admin dan dibayar oleh pelanggan.',
+  deliveryNotes:
+    'Pesanan dapat diantar langsung (maksimal jarak 2 km dari Jebres, Surakarta) atau dikirim menggunakan jasa pengiriman online dari luar pilihan pelanggan sesuai konfirmasi admin.',
 };
 
 export const INITIAL_PRODUCTS: Product[] = [

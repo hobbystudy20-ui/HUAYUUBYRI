@@ -1,4 +1,4 @@
-import { OrderStatus, PriceType, Product } from '../types/store';
+import { DeliveryMethod, OrderStatus, PriceType, Product } from '../types/store';
 
 export function formatRupiah(amount: number): string {
   return new Intl.NumberFormat('id-ID', {
@@ -65,6 +65,19 @@ export function getStatusBadgeStyle(status: OrderStatus): string {
       return 'bg-emerald-50 text-emerald-800 border-emerald-200';
     case 'Dibatalkan':
       return 'bg-stone-100 text-stone-600 border-stone-200';
+  }
+}
+
+export function formatDeliveryMethodLabel(method: DeliveryMethod | string): string {
+  switch (method) {
+    case 'pickup_jebres':
+      return 'Ambil Sendiri (Jebres, Surakarta)';
+    case 'local_delivery_2km':
+      return 'Diantar Langsung (Maks. 2 km)';
+    case 'external_courier':
+      return 'Jasa Pengiriman Online dari Luar';
+    default:
+      return 'Ambil Sendiri (Jebres, Surakarta)';
   }
 }
 

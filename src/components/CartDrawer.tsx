@@ -160,7 +160,7 @@ export function CartDrawer({
               </span>
             </div>
             <p className="text-[11px] text-[#8a5d6c]">
-              Ongkos kirim GoSend (jika memilih pengiriman) akan dikonfirmasi terpisah oleh admin.
+              Pilihan pengiriman (diantar maksimal 2 km dari Jebres atau jasa kirim online dari luar) dan biayanya dikonfirmasi terpisah oleh admin.
             </p>
             <button
               type="button"

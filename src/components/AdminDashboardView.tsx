@@ -29,6 +29,7 @@ import {
 } from '../types/store';
 import {
   buildWhatsappUrl,
+  formatDeliveryMethodLabel,
   formatProductPriceLabel,
   formatRupiah,
   getStatusBadgeStyle,
@@ -759,12 +760,12 @@ export function AdminDashboardView({
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#6e3347] mb-1">
-                Catatan Pengiriman GoSend
+                Catatan Pengantaran (Maks. 2 km / Jasa Kirim Online Luar)
               </label>
               <textarea
                 rows={2}
-                value={settingsDraft.gosendNotes}
-                onChange={(e) => setSettingsDraft({ ...settingsDraft, gosendNotes: e.target.value })}
+                value={settingsDraft.deliveryNotes}
+                onChange={(e) => setSettingsDraft({ ...settingsDraft, deliveryNotes: e.target.value })}
                 className="w-full rounded-xl border border-pink-200 px-3 py-2 text-sm"
               />
             </div>
@@ -843,9 +844,10 @@ export function AdminDashboardView({
                     ))}
                     <p className="pt-1">
                       <strong>Metode:</strong>{' '}
-                      {order.deliveryMethod === 'pickup_jebres'
-                        ? 'Ambil Sendiri di Jebres'
-                        : `GoSend ke: ${order.shippingAddress}`}
+                      {formatDeliveryMethodLabel(order.deliveryMethod)}
+                      {order.deliveryMethod !== 'pickup_jebres' && order.shippingAddress
+                        ? ` — Alamat: ${order.shippingAddress}`
+                        : ''}
                     </p>
                     {order.notes && (
                       <p>
@@ -877,10 +879,10 @@ export function AdminDashboardView({
                       </select>
                     </div>
 
-                    {order.deliveryMethod === 'gosend_manual' ? (
+                    {order.deliveryMethod !== 'pickup_jebres' ? (
                       <div>
                         <label className="block font-semibold text-[#6e3347] mb-1">
-                          Ongkir GoSend Manual (Rp)
+                          Biaya Antar / Kirim (Rp)
                         </label>
                         <input
                           type="number"
@@ -932,7 +934,7 @@ export function AdminDashboardView({
                             [order.id]: { ...draft, adminNote: e.target.value },
                           }))
                         }
-                        placeholder="Info pembayaran, resi GoSend manual, atau konfirmasi siap ambil..."
+                        placeholder="Info pembayaran, jadwal antar 2 km, resi kurir luar, atau konfirmasi siap ambil..."
                         className="w-full rounded-xl border border-pink-200 px-2.5 py-2"
                       />
                     </div>
@@ -1050,9 +1052,10 @@ export function AdminDashboardView({
                       </p>
                       <p>
                         <strong>Penerimaan:</strong>{' '}
-                        {co.deliveryMethod === 'pickup_jebres'
-                          ? 'Ambil Sendiri (Jebres)'
-                          : `GoSend (${co.shippingAddress})`}
+                        {formatDeliveryMethodLabel(co.deliveryMethod)}
+                        {co.deliveryMethod !== 'pickup_jebres' && co.shippingAddress
+                          ? ` (${co.shippingAddress})`
+                          : ''}
                       </p>
                       <p>
                         <strong>Persetujuan Pelanggan:</strong>{' '}
@@ -1106,7 +1109,7 @@ export function AdminDashboardView({
 
                     <div>
                       <label className="block font-semibold text-[#6e3347] mb-1">
-                        Estimasi Ongkir GoSend (Rp)
+                        Estimasi Biaya Antar / Kirim (Rp)
                       </label>
                       <input
                         type="number"

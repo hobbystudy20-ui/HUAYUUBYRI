@@ -204,7 +204,7 @@ export default function App() {
           promoBannerText: d.promoBannerText || DEFAULT_STORE_SETTINGS.promoBannerText,
           pickupAddress: d.pickupAddress || DEFAULT_STORE_SETTINGS.pickupAddress,
           pickupHours: d.pickupHours || DEFAULT_STORE_SETTINGS.pickupHours,
-          gosendNotes: d.gosendNotes || DEFAULT_STORE_SETTINGS.gosendNotes,
+          deliveryNotes: d.deliveryNotes || DEFAULT_STORE_SETTINGS.deliveryNotes,
         });
       }
     } catch (err) {

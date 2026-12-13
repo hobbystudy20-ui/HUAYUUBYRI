@@ -7,7 +7,7 @@ import {
   ArrowRight,
   ChevronRight,
   Store,
-  Truck,
+  Flower2,
   Sparkles,
   Upload,
 } from 'lucide-react';
@@ -295,12 +295,12 @@ export function HomeView({
 
           <div className="flex items-start gap-3">
             <div className="w-9 h-9 rounded-xl bg-pink-50 border border-pink-100 flex items-center justify-center shrink-0 text-[#b44363]">
-              <Truck className="w-4 h-4" />
+              <Flower2 className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-xs font-bold text-[#5b2a3b]">Pengiriman GoSend Manual</h3>
+              <h3 className="text-xs font-bold text-[#5b2a3b]">Diantar Maks. 2 km / Kurir Luar</h3>
               <p className="text-[11px] text-[#7c5260] mt-0.5 leading-relaxed">
-                Ongkos kirim dicek manual oleh admin lewat aplikasi GoSend, terpisah dari harga produk.
+                Bisa diantar langsung (maks. jarak 2 km dari Jebres) atau pakai jasa pengiriman online dari luar.
               </p>
             </div>
           </div>

@@ -62,8 +62,8 @@ export function CheckoutModal({
       setErrorMsg('Mohon masukkan nomor WhatsApp aktif yang valid.');
       return;
     }
-    if (deliveryMethod === 'gosend_manual' && shippingAddress.trim().length < 10) {
-      setErrorMsg('Mohon isi alamat lengkap pengiriman untuk pengecekan tarif GoSend oleh admin.');
+    if (deliveryMethod !== 'pickup_jebres' && shippingAddress.trim().length < 10) {
+      setErrorMsg('Mohon isi alamat lengkap pengiriman untuk konfirmasi jarak atau kurir.');
       return;
     }
 
@@ -73,7 +73,7 @@ export function CheckoutModal({
         customerName: customerName.trim(),
         customerWhatsapp: customerWhatsapp.trim(),
         deliveryMethod,
-        shippingAddress: deliveryMethod === 'gosend_manual' ? shippingAddress.trim() : '',
+        shippingAddress: deliveryMethod === 'pickup_jebres' ? '' : shippingAddress.trim(),
         notes: notes.trim(),
       });
       onOrderSuccess(result.orderNumber, result.storageSource);
@@ -163,26 +163,26 @@ export function CheckoutModal({
             </div>
           </div>
 
-          {/* Delivery Method: Pickup Jebres vs GoSend Manual */}
+          {/* Delivery Method: Pickup Jebres, Diantar Maks 2km, atau Jasa Online Luar */}
           <div className="bg-white rounded-2xl p-4 border border-pink-100 space-y-3">
             <h3 className="text-xs font-bold text-[#5b2a3b]">2. Metode Penerimaan Pesanan</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <button
                 type="button"
                 onClick={() => setDeliveryMethod('pickup_jebres')}
-                className={`p-3.5 rounded-2xl border text-left transition-all ${
+                className={`p-3 rounded-2xl border text-left transition-all ${
                   deliveryMethod === 'pickup_jebres'
                     ? 'border-[#dc6e8d] bg-pink-50/70 ring-1 ring-[#dc6e8d]'
                     : 'border-pink-200 hover:bg-pink-50/30'
                 }`}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-1">
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5b2a3b]">
-                    <Store className="w-4 h-4 text-[#c85a79]" />
-                    <span>A. Ambil Sendiri</span>
+                    <Store className="w-4 h-4 text-[#c85a79] shrink-0" />
+                    <span>Ambil Sendiri</span>
                   </span>
                   {deliveryMethod === 'pickup_jebres' && (
-                    <CheckCircle2 className="w-4 h-4 text-[#c85a79]" />
+                    <CheckCircle2 className="w-4 h-4 text-[#c85a79] shrink-0" />
                   )}
                 </div>
                 <p className="text-[11px] text-[#7c5260] mt-1 leading-relaxed">
@@ -192,24 +192,47 @@ export function CheckoutModal({
 
               <button
                 type="button"
-                onClick={() => setDeliveryMethod('gosend_manual')}
-                className={`p-3.5 rounded-2xl border text-left transition-all ${
-                  deliveryMethod === 'gosend_manual'
+                onClick={() => setDeliveryMethod('local_delivery_2km')}
+                className={`p-3 rounded-2xl border text-left transition-all ${
+                  deliveryMethod === 'local_delivery_2km'
                     ? 'border-[#dc6e8d] bg-pink-50/70 ring-1 ring-[#dc6e8d]'
                     : 'border-pink-200 hover:bg-pink-50/30'
                 }`}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-1">
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5b2a3b]">
-                    <Truck className="w-4 h-4 text-[#c85a79]" />
-                    <span>B. Pengiriman GoSend</span>
+                    <Truck className="w-4 h-4 text-[#c85a79] shrink-0" />
+                    <span>Diantar (Maks. 2 km)</span>
                   </span>
-                  {deliveryMethod === 'gosend_manual' && (
-                    <CheckCircle2 className="w-4 h-4 text-[#c85a79]" />
+                  {deliveryMethod === 'local_delivery_2km' && (
+                    <CheckCircle2 className="w-4 h-4 text-[#c85a79] shrink-0" />
                   )}
                 </div>
                 <p className="text-[11px] text-[#7c5260] mt-1 leading-relaxed">
-                  Dipesan manual oleh admin · Ongkir dicek & dikonfirmasi admin.
+                  Diantar langsung area maks. 2 km dari Jebres.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDeliveryMethod('external_courier')}
+                className={`p-3 rounded-2xl border text-left transition-all ${
+                  deliveryMethod === 'external_courier'
+                    ? 'border-[#dc6e8d] bg-pink-50/70 ring-1 ring-[#dc6e8d]'
+                    : 'border-pink-200 hover:bg-pink-50/30'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5b2a3b]">
+                    <Truck className="w-4 h-4 text-[#c85a79] shrink-0" />
+                    <span>Jasa Online Luar</span>
+                  </span>
+                  {deliveryMethod === 'external_courier' && (
+                    <CheckCircle2 className="w-4 h-4 text-[#c85a79] shrink-0" />
+                  )}
+                </div>
+                <p className="text-[11px] text-[#7c5260] mt-1 leading-relaxed">
+                  Pakai jasa kirim online dari luar sesuai konfirmasi.
                 </p>
               </button>
             </div>
@@ -226,19 +249,28 @@ export function CheckoutModal({
               <div className="space-y-2.5">
                 <div>
                   <label className="block text-xs font-semibold text-[#6e3347] mb-1">
-                    Alamat Lengkap Pengiriman GoSend *
+                    {deliveryMethod === 'local_delivery_2km'
+                      ? 'Alamat Lengkap Pengantaran (Maks. 2 km dari Jebres) *'
+                      : 'Alamat Lengkap & Info Jasa Pengiriman Online Pilihan *'}
                   </label>
                   <textarea
                     rows={2}
                     required
                     value={shippingAddress}
                     onChange={(e) => setShippingAddress(e.target.value)}
-                    placeholder="Jalan, nomor rumah, RT/RW, kelurahan, kecamatan, dan patokan lokasi..."
+                    placeholder={
+                      deliveryMethod === 'local_delivery_2km'
+                        ? 'Jalan, nomor rumah, RT/RW, kelurahan, dan patokan (area maksimal 2 km dari Jebres)...'
+                        : 'Alamat lengkap tujuan + nama jasa pengiriman online / ekspedisi luar yang ingin digunakan...'
+                    }
                     className="w-full rounded-xl border border-pink-200 px-3 py-2 text-sm text-[#4b2431] focus:outline-none focus:ring-2 focus:ring-[#e07693]"
                   />
                 </div>
                 <div className="rounded-xl bg-amber-50/80 border border-amber-200 p-3 text-[11px] text-amber-900 leading-relaxed">
-                  <strong>Ketentuan Pengiriman GoSend:</strong> {storeSettings.gosendNotes}
+                  <strong>Ketentuan Pengiriman:</strong>{' '}
+                  {deliveryMethod === 'local_delivery_2km'
+                    ? 'Pengantaran langsung hanya melayani jarak maksimal 2 km dari lokasi toko di Jebres, Surakarta. Jadwal dan biaya antar (jika ada) dikonfirmasi admin.'
+                    : storeSettings.deliveryNotes}
                 </div>
               </div>
             )}
@@ -281,11 +313,13 @@ export function CheckoutModal({
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#7c5260]">Ongkos Kirim</span>
+                <span className="text-[#7c5260]">Ongkos Kirim / Antar</span>
                 <span className="font-semibold text-[#8c3f56]">
                   {deliveryMethod === 'pickup_jebres'
                     ? 'Rp0 (Ambil Sendiri di Jebres)'
-                    : 'Dikonfirmasi Admin (Estimasi GoSend)'}
+                    : deliveryMethod === 'local_delivery_2km'
+                    ? 'Dikonfirmasi Admin (Maks. 2 km)'
+                    : 'Dikonfirmasi / Jasa Online Luar'}
                 </span>
               </div>
               <div className="flex justify-between pt-1.5 border-t border-pink-100 text-sm">
